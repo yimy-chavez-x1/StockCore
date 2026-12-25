@@ -1,17 +1,17 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import Titulo from "./Titulo"
+import Listado from "./listado"
+import Card from "./Components/Card"
 
 function App() {
-  const [count, setCount] = useState(0)
 
   return (
-        <div>
-      <h1>StockCore</h1>
-      <p>Mi primer proyecto React</p>
+    <div>
+      <Titulo />
+      <Listado />
+      <Card />
     </div>
+    
   )
 }
+
 export default App
