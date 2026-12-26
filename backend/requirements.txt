@@ -1,3 +1,4 @@
+# instalar con pip install -r requirements.txt
 Django==6.1.4
 djangorestframework==3.18.3
 djangorestframework_simplejwt==5.5.1

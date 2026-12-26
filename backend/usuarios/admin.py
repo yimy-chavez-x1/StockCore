@@ -1,3 +1,5 @@
+# usuarios en el panel /admin
+
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin
@@ -22,5 +24,5 @@ class UsuarioAdmin(UserAdmin):
     list_select_related = ['perfil']
 
     def get_inlines(self, request, obj):
-        # Al crear, la señal ya genera el perfil; mostrarlo aquí lo duplicaría.
+        # al crear no se muestra porque la señal ya crea el perfil
         return super().get_inlines(request, obj) if obj else []

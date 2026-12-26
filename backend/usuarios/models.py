@@ -1,10 +1,10 @@
+# perfil guarda el rol, lo demas (nombre, correo, clave) ya viene en el User de django
+
 from django.conf import settings
 from django.db import models
 
 
 class Perfil(models.Model):
-    """Datos propios de StockCore que el User de Django no trae."""
-
     class Rol(models.TextChoices):
         ADMIN = 'admin', 'Administrador'
         TRABAJADOR = 'trabajador', 'Trabajador'

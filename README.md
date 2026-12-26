@@ -4,7 +4,12 @@ Punto de venta y gestión de inventario. Al registrar una venta, el stock se des
 
 **Stack:** Django + Django REST Framework, PostgreSQL, JWT y React.
 
-> En desarrollo. Listo: modelos de producto y autenticación con roles. Próximo: CRUD de productos.
+## Funciones
+
+- Venta con buscador (compatible con lector de códigos) y descuento automático de stock.
+- Inventario: productos, categorías, ajustes de stock y aviso de stock bajo.
+- Historial de ventas y dashboard con los totales del día y del mes.
+- Usuarios con dos roles: administrador y trabajador.
 
 ## Levantar el backend
 
@@ -26,6 +31,18 @@ python manage.py runserver
 
 El usuario creado con `createsuperuser` tiene rol `admin`. El panel de Django queda en `http://localhost:8000/admin/`.
 
+## Levantar el frontend
+
+Requisito: Node 22.12 o superior. En otra terminal, con el backend corriendo:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+La aplicación queda en `http://localhost:5173`. Vite reenvía `/api` a Django, por eso no hace falta configurar CORS en desarrollo.
+
 ## Tests
 
 Desde `backend/`:
@@ -38,16 +55,37 @@ python manage.py test
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| POST | `/api/auth/register/` | Público | Crea un usuario con rol `trabajador` |
+| POST | `/api/auth/register/` | Admin | Crea un usuario con rol `trabajador` |
 | POST | `/api/auth/login/` | Público | Devuelve `access`, `refresh` y el usuario con su rol |
 | POST | `/api/auth/refresh/` | Público | Cambia un `refresh` por un `access` nuevo |
 | GET | `/api/auth/me/` | Con token | Datos del usuario actual |
 
 Las rutas protegidas esperan la cabecera `Authorization: Bearer <access>`. El token `access` dura 30 minutos y el `refresh`, un día.
 
+## API de productos, ventas y usuarios
+
+Todas exigen token.
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| GET | `/api/productos/`, `/api/categorias/` | Todos | Lista el inventario |
+| POST, PATCH, DELETE | `/api/productos/`, `/api/categorias/` | Admin | Crea, edita o elimina (los dos últimos con `<id>/`) |
+| POST | `/api/productos/<id>/ajustar-stock/` | Admin | Suma o resta: `{"cantidad": -3}` |
+| POST | `/api/ventas/` | Todos | Vende: `{"items": [{"producto": 1, "cantidad": 2}]}` |
+| GET | `/api/ventas/` | Todos | Historial paginado; el trabajador ve solo sus ventas |
+| GET | `/api/dashboard/` | Admin | Totales, más vendidos y stock bajo |
+| GET, PATCH | `/api/usuarios/` | Admin | Lista usuarios y cambia su rol o estado (PATCH con `<id>/`) |
+
+## Decisiones de diseño
+
+- **Una venta se guarda completa o no se guarda.** Usa una transacción y bloquea los productos (`select_for_update`), así dos personas no pueden vender la misma última unidad.
+- **El precio lo pone el servidor** y se copia en cada venta, para que un cambio de precio no altere el historial.
+- **El stock no se edita junto al producto.** Se ajusta sumando o restando, para no pisar ventas hechas mientras el formulario estaba abierto.
+- **Los usuarios se desactivan, no se borran,** para conservar sus ventas.
+
 ## Roles
 
 - **admin:** gestiona productos y usuarios, y ve todas las ventas.
 - **trabajador:** vende, consulta el inventario y ve sus propias ventas.
 
-El registro ignora cualquier `rol` que se envíe: solo un administrador puede asignar ese rol.
+Solo un administrador puede crear cuentas. Las nuevas parten como `trabajador` y el rol se cambia después en Usuarios.

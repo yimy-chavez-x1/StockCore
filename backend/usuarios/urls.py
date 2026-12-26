@@ -1,3 +1,5 @@
+# rutas de login y registro, van con /api/auth/
+
 from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
 

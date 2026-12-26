@@ -1,3 +1,5 @@
+# configuracion de django, aca se conecta con postgres usando los datos del .env
+
 """
 Django settings for config project.
 
@@ -17,17 +19,12 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# El .env está en la raíz del repo, un nivel sobre backend/
+# el .env esta afuera de backend
 load_dotenv(BASE_DIR.parent / '.env')
 
-
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
-
-# SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.environ['SECRET_KEY']
 
 # SECURITY WARNING: don't run with debug turned on in production!
@@ -48,6 +45,7 @@ INSTALLED_APPS = [
     'rest_framework',
     'usuarios',
     'productos',
+    'ventas',
 ]
 
 MIDDLEWARE = [
@@ -81,8 +79,6 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 
 # Database
-# https://docs.djangoproject.com/en/6.1/ref/settings/#databases
-
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
@@ -94,9 +90,6 @@ DATABASES = {
     }
 }
 
-
-# Password validation
-# https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -114,9 +107,6 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
-# Internationalization
-# https://docs.djangoproject.com/en/6.1/topics/i18n/
-
 LANGUAGE_CODE = 'es'
 
 TIME_ZONE = 'America/Santiago'
@@ -127,13 +117,8 @@ USE_TZ = True
 
 
 # Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/6.1/howto/static-files/
-
 STATIC_URL = 'static/'
 
-
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
 MAILERS = {
     'default': {
@@ -142,7 +127,7 @@ MAILERS = {
 }
 
 
-# API: todo exige estar autenticado, salvo las vistas que digan lo contrario
+# todo pide login menos las vistas que digan lo contrario
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
@@ -159,7 +144,6 @@ SIMPLE_JWT = {
 }
 
 
-# El hash de contraseñas es lento a propósito; en los tests usamos uno rápido.
-# Solo aplica al ejecutar "manage.py test".
+# en los tests se usa un hash mas rapido para que no demoren
 if sys.argv[1:2] == ['test']:
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']

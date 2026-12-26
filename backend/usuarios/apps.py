@@ -5,4 +5,4 @@ class UsuariosConfig(AppConfig):
     name = 'usuarios'
 
     def ready(self):
-        from . import signals  # noqa: F401  (registra las señales)
+        from . import signals  # noqa: F401  (activa las señales)

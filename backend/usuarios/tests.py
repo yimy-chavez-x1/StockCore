@@ -1,3 +1,5 @@
+# pruebas de registro, login y roles
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -27,6 +29,10 @@ class PerfilTests(TestCase):
 
 
 class RegistroTests(APITestCase):
+    def setUp(self):
+        self.jefa = User.objects.create_superuser('jefa', password=CLAVE)
+        self.client.force_authenticate(self.jefa)
+
     def registrar(self, **cambios):
         datos = {'username': 'ana', 'email': 'ana@example.com', 'password': CLAVE}
         return self.client.post(reverse('register'), {**datos, **cambios})
@@ -38,7 +44,14 @@ class RegistroTests(APITestCase):
         self.assertNotIn('password', r.data)
         self.assertTrue(User.objects.get(username='ana').check_password(CLAVE))
 
-    def test_no_se_puede_registrar_como_admin(self):
+    def test_solo_el_admin_registra(self):
+        self.client.force_authenticate(None)
+        self.assertEqual(self.registrar().status_code, 401)
+        self.client.force_authenticate(User.objects.create_user('luis', password=CLAVE))
+        self.assertEqual(self.registrar().status_code, 403)
+        self.assertFalse(User.objects.filter(username='ana').exists())
+
+    def test_la_cuenta_nueva_siempre_es_trabajador(self):
         r = self.registrar(rol='admin', is_superuser=True, is_staff=True)
         self.assertEqual(r.status_code, 201)
         user = User.objects.get(username='ana')
@@ -58,7 +71,7 @@ class RegistroTests(APITestCase):
                 r = self.registrar(**cambios)
                 self.assertEqual(r.status_code, 400)
                 self.assertIn(campo, r.data)
-        self.assertEqual(User.objects.count(), 1)
+        self.assertEqual(User.objects.count(), 2)  # la jefa y ana
 
 
 class LoginTests(APITestCase):
@@ -118,3 +131,32 @@ class AdminDjangoTests(TestCase):
         })
         self.assertEqual(r.status_code, 302)
         self.assertEqual(User.objects.get(username='ana').perfil.rol, Perfil.Rol.TRABAJADOR)
+
+
+class GestionUsuariosTests(APITestCase):
+    def setUp(self):
+        self.jefa = User.objects.create_superuser('jefa', password=CLAVE)
+        self.ana = User.objects.create_user('ana', password=CLAVE)
+        self.client.force_authenticate(self.jefa)
+
+    def cambiar(self, user, **datos):
+        return self.client.patch(reverse('usuario-detail', args=[user.pk]), datos)
+
+    def test_admin_lista_cambia_rol_y_desactiva(self):
+        self.assertEqual(len(self.client.get(reverse('usuario-list')).data), 2)
+        self.assertEqual(self.cambiar(self.ana, rol='admin').data['rol'], 'admin')
+        self.assertFalse(self.cambiar(self.ana, is_active=False).data['is_active'])
+        ana = User.objects.get(pk=self.ana.pk)
+        self.assertEqual((ana.perfil.rol, ana.is_active), ('admin', False))
+
+    def test_rechaza_rol_desconocido(self):
+        self.assertEqual(self.cambiar(self.ana, rol='dios').status_code, 400)
+
+    def test_admin_no_se_bloquea_a_si_mismo(self):
+        self.assertEqual(self.cambiar(self.jefa, rol='trabajador').status_code, 400)
+        self.assertEqual(self.cambiar(self.jefa, is_active=False).status_code, 400)
+
+    def test_trabajador_no_entra(self):
+        self.client.force_authenticate(self.ana)
+        self.assertEqual(self.client.get(reverse('usuario-list')).status_code, 403)
+        self.assertEqual(self.cambiar(self.ana, rol='admin').status_code, 403)

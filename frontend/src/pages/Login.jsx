@@ -1,0 +1,46 @@
+import { useState } from 'react'
+import { Navigate } from 'react-router-dom'
+import Alerta from '../components/Alerta'
+import { useSesion } from '../sesion'
+import Titulo from '../Titulo'
+
+function Login() {
+  const { usuario, entrar } = useSesion()
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
+
+  if (usuario) return <Navigate to="/" replace />
+
+  async function enviar(e) {
+    e.preventDefault()
+    setEnviando(true)
+    setError('')
+    try {
+      await entrar(username, password)
+    } catch (err) {
+      setError(err.message)
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <main className="container py-5" style={{ maxWidth: 420 }}>
+      <Titulo />
+      <p className="text-secondary">Punto de venta e inventario</p>
+      <Alerta>{error}</Alerta>
+      <form onSubmit={enviar}>
+        <label className="form-label" htmlFor="username">Usuario</label>
+        <input id="username" className="form-control mb-3" value={username} required
+          autoComplete="username" onChange={(e) => setUsername(e.target.value)} />
+        <label className="form-label" htmlFor="password">Contraseña</label>
+        <input id="password" type="password" className="form-control mb-3" value={password} required
+          autoComplete="current-password" onChange={(e) => setPassword(e.target.value)} />
+        <button className="btn btn-primary w-100" disabled={enviando}>Entrar</button>
+      </form>
+    </main>
+  )
+}
+
+export default Login

@@ -1,3 +1,5 @@
+// lista de prueba, ya no se usa
+
  function Listado() {
 
  const productos = [

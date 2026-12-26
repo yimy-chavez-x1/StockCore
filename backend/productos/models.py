@@ -1,3 +1,5 @@
+# tablas de categorias y productos
+
 from django.db import models
 
 
@@ -16,13 +18,14 @@ class Producto(models.Model):
     nombre = models.CharField(max_length=150)
     sku = models.CharField('código/SKU', max_length=50, unique=True)
     descripcion = models.TextField('descripción', blank=True)
-    # Pesos chilenos: sin decimales, por eso es entero.
+    # Pesos chilenos: sin decimales.
     precio = models.PositiveIntegerField()
-    # PositiveIntegerField crea un CHECK (>= 0) en PostgreSQL: la base misma
-    # impide que el stock quede negativo.
+    
+    # el stock no puede quedar negativo
     stock_actual = models.PositiveIntegerField(default=0)
     stock_minimo = models.PositiveIntegerField('stock mínimo', default=0)
-    # PROTECT: no se puede borrar una categoría que todavía tiene productos.
+
+    # no se puede borrar una categoría que todavía tiene productos.
     categoria = models.ForeignKey(
         Categoria,
         verbose_name='categoría',

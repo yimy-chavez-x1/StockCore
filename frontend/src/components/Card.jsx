@@ -1,3 +1,5 @@
+// tarjeta de prueba, no se usa
+
 function Card(){
     const width = {
         width: '350px'
