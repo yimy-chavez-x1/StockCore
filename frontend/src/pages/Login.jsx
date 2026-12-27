@@ -4,6 +4,9 @@ import Alerta from '../components/Alerta'
 import { useSesion } from '../sesion'
 import Titulo from '../Titulo'
 
+// solo se muestra en la version publicada (VITE_DEMO esta en render.yaml)
+const esDemo = import.meta.env.VITE_DEMO === 'true'
+
 function Login() {
   const { usuario, entrar } = useSesion()
   const [username, setUsername] = useState('')
@@ -29,6 +32,12 @@ function Login() {
     <main className="container py-5" style={{ maxWidth: 420 }}>
       <Titulo />
       <p className="text-secondary">Punto de venta e inventario</p>
+      {esDemo && (
+        <Alerta tipo="info">
+          Para probar: usuario <strong>demo</strong>, contraseña <strong>stockcore-demo</strong>.
+          Si nadie ha entrado hace un rato, la primera vez puede tardar cerca de un minuto.
+        </Alerta>
+      )}
       <Alerta>{error}</Alerta>
       <form onSubmit={enviar}>
         <label className="form-label" htmlFor="username">Usuario</label>
@@ -37,7 +46,9 @@ function Login() {
         <label className="form-label" htmlFor="password">Contraseña</label>
         <input id="password" type="password" className="form-control mb-3" value={password} required
           autoComplete="current-password" onChange={(e) => setPassword(e.target.value)} />
-        <button className="btn btn-primary w-100" disabled={enviando}>Entrar</button>
+        <button className="btn btn-primary w-100" disabled={enviando}>
+          {enviando ? 'Entrando…' : 'Entrar'}
+        </button>
       </form>
     </main>
   )

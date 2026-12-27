@@ -44,6 +44,15 @@ npm run dev
 
 La aplicación queda en `http://localhost:5173`. Vite reenvía `/api` a Django, por eso no hace falta configurar CORS en desarrollo.
 
+## Publicar en Render
+
+`render.yaml` define los dos servicios: Django (`stockcore-ventas-api`) y React (`stockcore-ventas`). La base de datos va en Neon.
+
+1. En Render: **New → Blueprint** y elegir este repositorio.
+2. Completar `DATABASE_URL` (la dirección que entrega Neon), `ADMIN_USERNAME` y `ADMIN_PASSWORD`.
+
+Al publicar se crean las tablas, el administrador y un usuario `demo` con rol `trabajador`. Los productos de prueba recuperan su stock cada vez que el servicio despierta.
+
 ## Tests
 
 Desde `backend/`:

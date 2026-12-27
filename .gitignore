@@ -17,6 +17,7 @@ __pycache__/
 *.db
 *.sqlite3
 *.egg-info/
+staticfiles/
 *.egg
 *.log
 
@@ -44,3 +45,4 @@ __pycache__/
 .DS_Store        # macOS
 Thumbs.db        # Windows
 desktop.ini      # Windows
+.neon

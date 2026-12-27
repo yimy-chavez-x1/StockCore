@@ -1,9 +1,11 @@
 # pruebas de ventas y dashboard
 
 from datetime import timedelta
+from io import StringIO
 from threading import Barrier, Thread
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.db import connection
 from django.test import TransactionTestCase
 from django.urls import reverse
@@ -257,3 +259,27 @@ class VentasSimultaneasTests(TransactionTestCase):
         self.assertEqual(sorted(resultados), ['anulada', 'ya estaba'])
         producto.refresh_from_db()
         self.assertEqual(producto.stock_actual, 5)
+
+
+class CrearDemoTests(APITestCase):
+    def crear(self):
+        call_command('crear_demo', stdout=StringIO())
+
+    def test_el_usuario_demo_entra_y_no_es_admin(self):
+        self.crear()
+        datos = {'username': 'demo', 'password': 'stockcore-demo'}
+        r = self.client.post(reverse('login'), datos, format='json')
+        self.assertEqual(r.status_code, 200)
+        demo = User.objects.get(username='demo')
+        self.assertEqual(demo.perfil.rol, 'trabajador')
+        self.assertFalse(demo.is_staff)
+
+    def test_repone_el_stock_sin_repetir_ni_cambiar_precios(self):
+        self.crear()
+        cantidad = Producto.objects.count()
+        agua = Producto.objects.filter(sku='DEMO-001')
+        agua.update(stock_actual=0, precio=1500)
+        self.crear()
+        self.assertEqual(Producto.objects.count(), cantidad)
+        self.assertEqual(agua.get().stock_actual, 80)
+        self.assertEqual(agua.get().precio, 1500)

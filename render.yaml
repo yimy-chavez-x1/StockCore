@@ -1,0 +1,52 @@
+# le dice a render que servicios crear: django y react. la base esta en neon
+
+services:
+  - type: web
+    name: stockcore-ventas-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: >-
+      pip install -r requirements.txt
+      && python manage.py collectstatic --no-input
+      && python manage.py migrate
+      && python manage.py crear_admin
+    # crear_demo repone el stock de prueba cada vez que el servicio despierta
+    startCommand: python manage.py crear_demo && gunicorn config.wsgi --workers 2
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.14
+      - key: DEBUG
+        value: "False"
+      - key: ALLOWED_HOSTS
+        value: stockcore-ventas.onrender.com
+      - key: SECRET_KEY
+        generateValue: true
+      # estas tres las pide render al crear los servicios, no van en github
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+
+  - type: web
+    name: stockcore-ventas
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      - key: NODE_VERSION
+        value: 24.15.0
+      # muestra el usuario de prueba en el login
+      - key: VITE_DEMO
+        value: "true"
+    routes:
+      # lo mismo que hace vite en el computador: manda /api a django
+      - type: rewrite
+        source: /api/*
+        destination: https://stockcore-ventas-api.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html

@@ -1,6 +1,11 @@
 # pruebas de registro, login y roles
 
+import os
+from io import StringIO
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
+from django.core.management import CommandError, call_command
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework.test import APIRequestFactory, APITestCase
@@ -160,3 +165,22 @@ class GestionUsuariosTests(APITestCase):
         self.client.force_authenticate(self.ana)
         self.assertEqual(self.client.get(reverse('usuario-list')).status_code, 403)
         self.assertEqual(self.cambiar(self.ana, rol='admin').status_code, 403)
+
+
+class CrearAdminTests(APITestCase):
+    def crear(self, **variables):
+        with patch.dict(os.environ, variables):
+            call_command('crear_admin', stdout=StringIO())
+
+    def test_crea_un_admin_una_sola_vez(self):
+        self.crear(ADMIN_USERNAME='jefa', ADMIN_PASSWORD='una-clave-larga-1')
+        self.crear(ADMIN_USERNAME='jefa', ADMIN_PASSWORD='otra-clave-larga-2')
+        jefa = get_user_model().objects.get()
+        self.assertEqual(jefa.perfil.rol, 'admin')
+        self.assertTrue(jefa.check_password('una-clave-larga-1'))
+
+    def test_rechaza_una_clave_debil_o_vacia(self):
+        for clave in ('1234', ''):
+            with self.assertRaises(CommandError):
+                self.crear(ADMIN_USERNAME='jefa', ADMIN_PASSWORD=clave)
+        self.assertEqual(get_user_model().objects.count(), 0)
