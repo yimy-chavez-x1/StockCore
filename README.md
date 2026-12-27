@@ -2,6 +2,10 @@
 
 Punto de venta y gestión de inventario. Al registrar una venta, el stock se descuenta automáticamente.
 
+**Demo:** https://stockcore-ventas.onrender.com
+
+Usuario `demo`, contraseña `stockcore-demo` (rol trabajador). Si nadie ha entrado hace un rato, la primera carga puede tardar cerca de un minuto.
+
 **Stack:** Django + Django REST Framework, PostgreSQL, JWT y React.
 
 ## Funciones
