@@ -14,7 +14,7 @@ from rest_framework.test import APITestCase
 from productos.models import Categoria, Producto
 
 from .models import Venta
-from .services import registrar_venta
+from .services import anular_venta, registrar_venta
 
 User = get_user_model()
 
@@ -133,6 +133,74 @@ class DashboardTests(APITestCase):
         self.assertEqual(r.data['hoy'], {'total': 0, 'cantidad': 0})
 
 
+class AnularVentaTests(APITestCase):
+    def setUp(self):
+        self.ana = User.objects.create_user('ana')
+        self.jefa = User.objects.create_superuser('jefa')
+        self.a = crear_producto('A', precio=1000, stock=10)
+        self.b = crear_producto('B', precio=500, stock=3)
+        self.venta = registrar_venta(self.ana, [
+            {'producto': self.a.pk, 'cantidad': 2}, {'producto': self.b.pk, 'cantidad': 3},
+        ])
+        self.client.force_authenticate(self.jefa)
+
+    def anular(self, pk=None):
+        return self.client.post(reverse('venta-anular', args=[pk or self.venta.pk]))
+
+    def stocks(self):
+        self.a.refresh_from_db()
+        self.b.refresh_from_db()
+        return self.a.stock_actual, self.b.stock_actual
+
+    def test_anular_devuelve_el_stock_y_guarda_quien_fue(self):
+        self.assertEqual(self.stocks(), (8, 0))
+        r = self.anular()
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.data['anulada_por'], 'jefa')
+        self.assertIsNotNone(r.data['anulada_en'])
+        self.assertEqual(self.stocks(), (10, 3))
+
+    def test_la_venta_anulada_sigue_en_el_historial(self):
+        self.anular()
+        ventas = self.client.get(reverse('venta-list')).data['results']
+        self.assertEqual([(v['id'], v['total']) for v in ventas], [(self.venta.pk, 3500)])
+
+    def test_anular_dos_veces_no_devuelve_stock_de_nuevo(self):
+        self.anular()
+        r = self.anular()
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(self.stocks(), (10, 3))
+
+    def test_el_trabajador_no_puede_anular_ni_sus_ventas(self):
+        self.client.force_authenticate(self.ana)
+        self.assertEqual(self.anular().status_code, 403)
+        self.assertEqual(self.stocks(), (8, 0))
+
+    def test_sin_token_no_se_puede_anular(self):
+        self.client.force_authenticate(None)
+        self.assertEqual(self.anular().status_code, 401)
+        self.assertEqual(self.stocks(), (8, 0))
+
+    def test_venta_que_no_existe(self):
+        self.assertEqual(self.anular(pk=999999).status_code, 404)
+
+    def test_una_venta_normal_no_figura_anulada(self):
+        r = self.client.get(reverse('venta-detail', args=[self.venta.pk]))
+        self.assertIsNone(r.data['anulada_en'])
+        self.assertIsNone(r.data['anulada_por'])
+
+    def test_el_dashboard_no_cuenta_las_anuladas(self):
+        registrar_venta(self.ana, [{'producto': self.a.pk, 'cantidad': 1}])
+        self.anular()
+        r = self.client.get(reverse('dashboard'))
+        self.assertEqual(r.data['hoy'], {'total': 1000, 'cantidad': 1})
+        self.assertEqual(r.data['mes'], {'total': 1000, 'cantidad': 1})
+        self.assertEqual(r.data['ultimos_7_dias'][-1]['total'], 1000)
+        self.assertEqual(
+            [(p['nombre'], p['unidades']) for p in r.data['mas_vendidos']], [('Producto A', 1)],
+        )
+
+
 class VentasSimultaneasTests(TransactionTestCase):
     """con TestCase normal los hilos no ven los datos"""
 
@@ -162,3 +230,30 @@ class VentasSimultaneasTests(TransactionTestCase):
         producto.refresh_from_db()
         self.assertEqual(producto.stock_actual, 0)
         self.assertEqual(Venta.objects.count(), 1)
+
+    def test_dos_personas_anulan_la_misma_venta(self):
+        jefa = User.objects.create_superuser('jefa')
+        producto = crear_producto(stock=5)
+        venta = registrar_venta(jefa, [{'producto': producto.pk, 'cantidad': 2}])
+        salida = Barrier(2)
+        resultados = []
+
+        def anular():
+            try:
+                salida.wait(timeout=10)
+                anular_venta(venta.pk, jefa)
+                resultados.append('anulada')
+            except ValidationError:
+                resultados.append('ya estaba')
+            finally:
+                connection.close()
+
+        hilos = [Thread(target=anular) for _ in range(2)]
+        for hilo in hilos:
+            hilo.start()
+        for hilo in hilos:
+            hilo.join()
+
+        self.assertEqual(sorted(resultados), ['anulada', 'ya estaba'])
+        producto.refresh_from_db()
+        self.assertEqual(producto.stock_actual, 5)

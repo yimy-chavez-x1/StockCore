@@ -6,6 +6,7 @@ from django.db.models import Count, F, Sum
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 from rest_framework import mixins, viewsets
+from rest_framework.decorators import action
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -17,13 +18,14 @@ from usuarios.permissions import EsAdmin
 
 from .models import DetalleVenta, Venta
 from .serializers import CrearVentaSerializer, VentaSerializer
+from .services import anular_venta
 
 
 class PaginacionVentas(PageNumberPagination):
     page_size = 20
 
 
-# las ventas no se editan ni se borran
+# las ventas no se editan ni se borran, solo se anulan
 class VentaViewSet(
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
@@ -36,11 +38,18 @@ class VentaViewSet(
         return CrearVentaSerializer if self.action == 'create' else VentaSerializer
 
     def get_queryset(self):
-        ventas = Venta.objects.select_related('vendedor').prefetch_related('detalles__producto')
+        ventas = Venta.objects.select_related(
+            'vendedor', 'anulada_por',
+        ).prefetch_related('detalles__producto')
         # El trabajador solo ve lo suyo; pedir una venta ajena le da error.
         if self.request.user.perfil.rol != Perfil.Rol.ADMIN:
             ventas = ventas.filter(vendedor=self.request.user)
         return ventas
+
+    @action(detail=True, methods=['post'], permission_classes=[EsAdmin])
+    def anular(self, request, pk=None):
+        anular_venta(self.get_object().pk, request.user)
+        return Response(VentaSerializer(self.get_object()).data)
 
 
 def resumir(ventas):
@@ -54,9 +63,10 @@ class DashboardView(APIView):
     def get(self, request):
         hoy = timezone.localdate()  # fecha de Chile
         hace_una_semana = hoy - timedelta(days=6)
+        validas = Venta.objects.filter(anulada_en__isnull=True)  # las anuladas no suman
 
         por_dia = dict(
-            Venta.objects.filter(fecha__date__gte=hace_una_semana)
+            validas.filter(fecha__date__gte=hace_una_semana)
             .annotate(dia=TruncDate('fecha'))
             .values('dia')
             .annotate(suma=Sum('total'))
@@ -66,7 +76,9 @@ class DashboardView(APIView):
         dias = [hace_una_semana + timedelta(days=n) for n in range(7)]
 
         mas_vendidos = (
-            DetalleVenta.objects.filter(venta__fecha__date__gte=hoy.replace(day=1))
+            DetalleVenta.objects.filter(
+                venta__fecha__date__gte=hoy.replace(day=1), venta__anulada_en__isnull=True,
+            )
             .values('producto', nombre=F('producto__nombre'))
             .annotate(unidades=Sum('cantidad'))
             .order_by('-unidades', 'nombre')[:5]
@@ -76,8 +88,8 @@ class DashboardView(APIView):
         ).order_by('stock_actual', 'nombre')
 
         return Response({
-            'hoy': resumir(Venta.objects.filter(fecha__date=hoy)),
-            'mes': resumir(Venta.objects.filter(fecha__date__gte=hoy.replace(day=1))),
+            'hoy': resumir(validas.filter(fecha__date=hoy)),
+            'mes': resumir(validas.filter(fecha__date__gte=hoy.replace(day=1))),
             # los dias sin ventas van con 0
             'ultimos_7_dias': [{'dia': d, 'total': por_dia.get(d, 0)} for d in dias],
             'mas_vendidos': list(mas_vendidos),

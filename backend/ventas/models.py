@@ -14,6 +14,13 @@ class Venta(models.Model):
     fecha = models.DateTimeField(auto_now_add=True, db_index=True)
     total = models.PositiveBigIntegerField()
 
+    # si estan vacios la venta es valida. no se borra para no perder el historial
+    anulada_en = models.DateTimeField(null=True, blank=True)
+    anulada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        null=True, blank=True, related_name='ventas_anuladas',
+    )
+
     class Meta:
         ordering = ['-fecha', '-id']
 

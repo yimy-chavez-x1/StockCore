@@ -18,10 +18,12 @@ class DetalleVentaSerializer(serializers.ModelSerializer):
 class VentaSerializer(serializers.ModelSerializer):
     vendedor = serializers.CharField(source='vendedor.username', read_only=True)
     detalles = DetalleVentaSerializer(many=True, read_only=True)
+    # queda en null si la venta no esta anulada
+    anulada_por = serializers.CharField(source='anulada_por.username', read_only=True, allow_null=True)
 
     class Meta:
         model = Venta
-        fields = ['id', 'fecha', 'vendedor', 'total', 'detalles']
+        fields = ['id', 'fecha', 'vendedor', 'total', 'detalles', 'anulada_en', 'anulada_por']
 
 
 class ItemSerializer(serializers.Serializer):

@@ -8,6 +8,7 @@ Punto de venta y gestión de inventario. Al registrar una venta, el stock se des
 
 - Venta con buscador (compatible con lector de códigos) y descuento automático de stock.
 - Inventario: productos, categorías, ajustes de stock y aviso de stock bajo.
+- Anulación de ventas, que devuelve el stock y deja registrado quién la hizo.
 - Historial de ventas y dashboard con los totales del día y del mes.
 - Usuarios con dos roles: administrador y trabajador.
 
@@ -73,6 +74,7 @@ Todas exigen token.
 | POST | `/api/productos/<id>/ajustar-stock/` | Admin | Suma o resta: `{"cantidad": -3}` |
 | POST | `/api/ventas/` | Todos | Vende: `{"items": [{"producto": 1, "cantidad": 2}]}` |
 | GET | `/api/ventas/` | Todos | Historial paginado; el trabajador ve solo sus ventas |
+| POST | `/api/ventas/<id>/anular/` | Admin | Anula la venta y devuelve el stock |
 | GET | `/api/dashboard/` | Admin | Totales, más vendidos y stock bajo |
 | GET, PATCH | `/api/usuarios/` | Admin | Lista usuarios y cambia su rol o estado (PATCH con `<id>/`) |
 
@@ -81,11 +83,12 @@ Todas exigen token.
 - **Una venta se guarda completa o no se guarda.** Usa una transacción y bloquea los productos (`select_for_update`), así dos personas no pueden vender la misma última unidad.
 - **El precio lo pone el servidor** y se copia en cada venta, para que un cambio de precio no altere el historial.
 - **El stock no se edita junto al producto.** Se ajusta sumando o restando, para no pisar ventas hechas mientras el formulario estaba abierto.
+- **Las ventas se anulan, no se borran.** Quedan en el historial, pero no suman en el dashboard. Al anular se bloquea la venta, así el stock no se devuelve dos veces.
 - **Los usuarios se desactivan, no se borran,** para conservar sus ventas.
 
 ## Roles
 
-- **admin:** gestiona productos y usuarios, y ve todas las ventas.
+- **admin:** gestiona productos y usuarios, ve todas las ventas y las puede anular.
 - **trabajador:** vende, consulta el inventario y ve sus propias ventas.
 
 Solo un administrador puede crear cuentas. Las nuevas parten como `trabajador` y el rol se cambia después en Usuarios.

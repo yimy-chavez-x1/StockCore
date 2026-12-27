@@ -14,7 +14,7 @@ class DetalleVentaInline(admin.TabularInline):
 class VentaAdmin(admin.ModelAdmin):
     """no se puede crear ni borrar aca porque el stock quedaria malo"""
 
-    list_display = ['id', 'fecha', 'vendedor', 'total']
+    list_display = ['id', 'fecha', 'vendedor', 'total', 'anulada_en', 'anulada_por']
     inlines = [DetalleVentaInline]
 
     def has_add_permission(self, request):

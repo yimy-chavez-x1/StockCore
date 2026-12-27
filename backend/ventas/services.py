@@ -1,6 +1,8 @@
-# aca se hace la venta, revisa el stock, guarda y descuenta
+# aca se hace la venta, revisa el stock, guarda y descuenta. tambien se anula
 
 from django.db import transaction
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from productos.models import Producto
@@ -43,4 +45,25 @@ def registrar_venta(vendedor, items):
         producto.stock_actual -= cantidades[producto.pk]
         producto.save(update_fields=['stock_actual'])
 
+    return venta
+
+
+@transaction.atomic
+def anular_venta(venta_id, usuario):
+    """marca la venta como anulada y devuelve el stock"""
+    # bloquea la venta, asi dos personas no la anulan a la vez y el stock no vuelve doble
+    venta = get_object_or_404(Venta.objects.select_for_update(), pk=venta_id)
+    if venta.anulada_en:
+        raise ValidationError({'detail': 'Esta venta ya está anulada.'})
+
+    cantidades = dict(venta.detalles.values_list('producto_id', 'cantidad'))
+    # mismo orden que al vender, para que no se traben entre ellas
+    productos = Producto.objects.select_for_update().filter(pk__in=cantidades).order_by('pk')
+    for producto in productos:
+        producto.stock_actual += cantidades[producto.pk]
+        producto.save(update_fields=['stock_actual'])
+
+    venta.anulada_en = timezone.now()
+    venta.anulada_por = usuario
+    venta.save(update_fields=['anulada_en', 'anulada_por'])
     return venta
