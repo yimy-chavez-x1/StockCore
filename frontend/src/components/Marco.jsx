@@ -7,21 +7,26 @@ function Marco() {
   if (!usuario) return <Navigate to="/login" replace />
 
   const enlaces = [
-    ...(esAdmin ? [['/dashboard', 'Dashboard']] : []),
-    ['/vender', 'Vender'],
-    ['/inventario', 'Inventario'],
-    ['/ventas', esAdmin ? 'Ventas' : 'Mis ventas'],
-    ...(esAdmin ? [['/usuarios', 'Usuarios'], ['/registro', 'Registrar usuario']] : []),
+    ...(esAdmin ? [['/dashboard', 'Dashboard', 'speedometer2']] : []),
+    ['/vender', 'Vender', 'cart3'],
+    ['/inventario', 'Inventario', 'box-seam'],
+    ['/ventas', esAdmin ? 'Ventas' : 'Mis ventas', 'receipt'],
+    ...(esAdmin ? [
+      ['/usuarios', 'Usuarios', 'people'],
+      ['/registro', 'Registrar usuario', 'person-plus'],
+    ] : []),
   ]
 
   return (
     <>
-      <nav className="navbar navbar-dark bg-dark navbar-expand mb-4">
+      <nav className="navbar navbar-dark barra navbar-expand mb-4">
         <div className="container flex-wrap">
-          <span className="navbar-brand">StockCore</span>
+          <span className="navbar-brand"><i className="bi bi-shop me-2" aria-hidden="true" />StockCore</span>
           <div className="navbar-nav flex-wrap me-auto">
-            {enlaces.map(([ruta, texto]) => (
-              <NavLink key={ruta} to={ruta} className="nav-link">{texto}</NavLink>
+            {enlaces.map(([ruta, texto, icono]) => (
+              <NavLink key={ruta} to={ruta} className="nav-link">
+                <i className={`bi bi-${icono} me-1`} aria-hidden="true" />{texto}
+              </NavLink>
             ))}
           </div>
           <span className="text-light me-3">{usuario.username}</span>

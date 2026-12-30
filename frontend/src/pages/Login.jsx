@@ -30,8 +30,11 @@ function Login() {
 
   return (
     <main className="container py-5" style={{ maxWidth: 420 }}>
-      <Titulo />
-      <p className="text-secondary">Punto de venta e inventario</p>
+      <div className="text-center mb-3">
+        <span className="icono mx-auto mb-2"><i className="bi bi-shop" aria-hidden="true" /></span>
+        <Titulo />
+        <p className="text-secondary mb-0">Punto de venta e inventario</p>
+      </div>
       {esDemo && (
         <Alerta tipo="info">
           Para probar: usuario <strong>demo</strong>, contraseña <strong>stockcore-demo</strong>.
@@ -39,7 +42,7 @@ function Login() {
         </Alerta>
       )}
       <Alerta>{error}</Alerta>
-      <form onSubmit={enviar}>
+      <form className="card card-body p-4" onSubmit={enviar}>
         <label className="form-label" htmlFor="username">Usuario</label>
         <input id="username" className="form-control mb-3" value={username} required
           autoComplete="username" onChange={(e) => setUsername(e.target.value)} />

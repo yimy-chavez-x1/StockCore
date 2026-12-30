@@ -1,1 +1,146 @@
-/* no se usa, los estilos son de bootstrap */
+/* colores y letra de la app, lo demas lo pone bootstrap */
+:root {
+  --verde: #15803d;
+  --verde-oscuro: #14532d;
+  --verde-claro: #dcf2e1;
+  --amarillo: #facc15;
+
+  --bs-body-font-family: 'Nunito', system-ui, sans-serif;
+  --bs-body-bg: #f4f8f2;
+  --bs-body-color: #16301f;
+  --bs-secondary-color: #4b6353;
+  --bs-border-color: #d5e3d6;
+  --bs-border-radius: 0.6rem;
+  --bs-border-radius-sm: 0.5rem;
+  --bs-border-radius-lg: 0.75rem;
+}
+
+h1, h2, .h3, .h5 {
+  font-weight: 800;
+}
+
+.text-secondary {
+  color: var(--bs-secondary-color) !important;
+}
+
+/* botones */
+.btn {
+  font-weight: 700;
+}
+
+.btn-primary,
+.btn-success {
+  --bs-btn-bg: var(--verde);
+  --bs-btn-border-color: var(--verde);
+  --bs-btn-hover-bg: var(--verde-oscuro);
+  --bs-btn-hover-border-color: var(--verde-oscuro);
+  --bs-btn-active-bg: var(--verde-oscuro);
+  --bs-btn-active-border-color: var(--verde-oscuro);
+  --bs-btn-disabled-bg: var(--verde);
+  --bs-btn-disabled-border-color: var(--verde);
+  --bs-btn-focus-shadow-rgb: 21, 128, 61;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--verde);
+  --bs-btn-border-color: var(--verde);
+  --bs-btn-hover-bg: var(--verde);
+  --bs-btn-hover-border-color: var(--verde);
+  --bs-btn-active-bg: var(--verde);
+  --bs-btn-active-border-color: var(--verde);
+  --bs-btn-focus-shadow-rgb: 21, 128, 61;
+}
+
+/* menu */
+.barra {
+  background: var(--verde-oscuro);
+}
+
+.barra .navbar-brand {
+  font-weight: 800;
+}
+
+.barra .nav-link {
+  color: #cfe8d5;
+  border-radius: 2rem;
+  padding: 0.3rem 0.8rem;
+}
+
+.barra .nav-link:hover {
+  color: #fff;
+}
+
+.barra .nav-link.active {
+  background: var(--amarillo);
+  color: #3b2f00;
+  font-weight: 700;
+}
+
+/* tarjetas, tablas y formularios van en blanco sobre el fondo verde claro */
+.card,
+.list-group {
+  --bs-card-bg: #fff;
+  --bs-card-border-color: var(--bs-border-color);
+  --bs-list-group-bg: #fff;
+  --bs-list-group-action-hover-bg: var(--verde-claro);
+  --bs-list-group-action-active-bg: var(--verde-claro);
+  --bs-list-group-disabled-bg: #f4f8f2;
+}
+
+.table-responsive {
+  background: #fff;
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+  margin-bottom: 1rem;
+}
+
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--bs-body-color);
+  margin-bottom: 0;
+}
+
+.table thead {
+  background: var(--verde-claro);
+}
+
+.table th,
+.table td {
+  padding: 0.7rem 1rem;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.form-control,
+.form-select {
+  background-color: #fff;
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: #fff;
+  border-color: var(--verde);
+  box-shadow: 0 0 0 0.2rem rgba(21, 128, 61, 0.2);
+}
+
+/* cuadrito verde con icono */
+.icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--verde-claro);
+  color: var(--verde);
+  font-size: 1.35rem;
+}
+
+.barra-dia {
+  height: 14px;
+  border-radius: 0 6px 6px 0;
+  background: var(--verde);
+}

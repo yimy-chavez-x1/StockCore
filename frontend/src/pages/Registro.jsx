@@ -31,7 +31,7 @@ function Registro() {
       <h1 className="h3">Registrar usuario</h1>
       <p className="text-secondary">La cuenta parte como trabajador. El rol se cambia en Usuarios.</p>
       {mensaje && <Alerta tipo={mensaje.tipo}>{mensaje.texto}</Alerta>}
-      <form onSubmit={enviar}>
+      <form className="card card-body" onSubmit={enviar}>
         <label className="form-label" htmlFor="username">Usuario</label>
         <input id="username" name="username" className="form-control mb-3" required autoComplete="off" />
         <label className="form-label" htmlFor="email">Correo</label>
